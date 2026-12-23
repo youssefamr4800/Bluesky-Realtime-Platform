@@ -1,0 +1,17 @@
+[project]
+name = "bluesky-realtime-platform"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Youssef Amr", email = "youssea70@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+bluesky-realtime-platform = "bluesky_realtime_platform:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
