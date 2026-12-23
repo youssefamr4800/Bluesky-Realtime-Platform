@@ -7,7 +7,9 @@ authors = [
     { name = "Youssef Amr", email = "youssea70@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.16.4",
+]
 
 [project.scripts]
 bluesky-realtime-platform = "bluesky_realtime_platform:main"
@@ -29,6 +31,7 @@ dev = [
 testpaths = ["tests"]
 asyncio_mode = "auto"
 addopts = "-v --strict-markers"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 88
