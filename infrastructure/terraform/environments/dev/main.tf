@@ -9,6 +9,7 @@ resource "aws_vpc" "main" {
   }
 }
 
+# Internet Gateway
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -17,6 +18,40 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
+
+
+# Elastic IP for NAT Gateway
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-nat-eip"
+  }
+}
+
+# NAT Gateway in Public Subnet A
+resource "aws_nat_gateway" "main" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public_a.id
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-nat-gateway"
+  }
+
+  depends_on = [
+    aws_internet_gateway.main
+  ]
+}
+
+# Private Route Table: Internet access through NAT Gateway
+resource "aws_route" "private_nat" {
+  route_table_id         = aws_route_table.private.id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.main.id
+}
+
+
+# Public Subnets
 resource "aws_subnet" "public_a" {
   vpc_id               = aws_vpc.main.id
   availability_zone_id = var.availability_zone_ids[0]
@@ -43,6 +78,7 @@ resource "aws_subnet" "public_b" {
   }
 }
 
+# Public Route Table
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -68,6 +104,7 @@ resource "aws_route_table_association" "public_b" {
   route_table_id = aws_route_table.public.id
 }
 
+# Private Subnets
 resource "aws_subnet" "private_a" {
   vpc_id               = aws_vpc.main.id
   availability_zone_id = var.availability_zone_ids[0]
@@ -94,6 +131,7 @@ resource "aws_subnet" "private_b" {
   }
 }
 
+# Private Route Table
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
 
@@ -111,4 +149,115 @@ resource "aws_route_table_association" "private_a" {
 resource "aws_route_table_association" "private_b" {
   subnet_id      = aws_subnet.private_b.id
   route_table_id = aws_route_table.private.id
+}
+
+# Security Groups
+
+# ECS Ingestion Security Group
+resource "aws_security_group" "ingestion" {
+  name        = "${var.project_name}-${var.environment}-ingestion-sg"
+  description = "Security group for the ECS ingestion service"
+  vpc_id      = aws_vpc.main.id
+
+  # Allow HTTPS outbound to Bluesky Jetstream
+  egress {
+    description = "Allow HTTPS outbound traffic"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow Kafka IAM TLS connections
+  egress {
+    description     = "Allow Kafka IAM TLS connections"
+    from_port       = 9098
+    to_port         = 9098
+    protocol        = "tcp"
+    security_groups = [aws_security_group.kafka.id]
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-ingestion-sg"
+    Tier = "private"
+  }
+}
+
+# Amazon MSK Security Group
+resource "aws_security_group" "kafka" {
+  name        = "${var.project_name}-${var.environment}-kafka-sg"
+  description = "Security group for Amazon MSK brokers"
+  vpc_id      = aws_vpc.main.id
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-kafka-sg"
+    Tier = "private"
+  }
+}
+
+# Kafka: Allow connections from ingestion
+resource "aws_vpc_security_group_ingress_rule" "kafka_from_ingestion" {
+  security_group_id            = aws_security_group.kafka.id
+  referenced_security_group_id = aws_security_group.ingestion.id
+
+  description = "Allow ingestion service to connect using IAM authentication"
+  ip_protocol = "tcp"
+  from_port   = 9098
+  to_port     = 9098
+}
+
+
+# Amazon ECR Repository
+resource "aws_ecr_repository" "ingestion" {
+  name                 = "${var.project_name}-${var.environment}-ingestion"
+  image_tag_mutability = "IMMUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-ingestion-ecr"
+    Tier = "application"
+  }
+}
+
+# ECR Lifecycle Policy
+resource "aws_ecr_lifecycle_policy" "ingestion" {
+  repository = aws_ecr_repository.ingestion.name
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Keep only the latest 10 tagged images"
+        selection = {
+          tagStatus      = "tagged"
+          tagPatternList = ["*"]
+          countType      = "imageCountMoreThan"
+          countNumber    = 10
+        }
+        action = {
+          type = "expire"
+        }
+      },
+      {
+        rulePriority = 2
+        description  = "Expire untagged images after 14 days"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 14
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ]
+  })
 }

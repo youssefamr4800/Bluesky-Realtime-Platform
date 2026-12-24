@@ -40,3 +40,33 @@ output "private_route_table_id" {
   description = "ID of the private route table"
   value       = aws_route_table.private.id
 }
+
+output "ingestion_security_group_id" {
+  description = "Security group ID for the ingestion service"
+  value       = aws_security_group.ingestion.id
+}
+
+output "kafka_security_group_id" {
+  description = "Security group ID for Amazon MSK"
+  value       = aws_security_group.kafka.id
+}
+
+output "nat_gateway_id" {
+  description = "ID of the NAT Gateway"
+  value       = aws_nat_gateway.main.id
+}
+
+output "nat_gateway_public_ip" {
+  description = "Elastic IP of the NAT Gateway"
+  value       = aws_eip.nat.public_ip
+}
+
+output "ecr_repository_url" {
+  description = "URL of the ingestion ECR repository"
+  value       = aws_ecr_repository.ingestion.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ARN of the ingestion ECR repository"
+  value       = aws_ecr_repository.ingestion.arn
+}
