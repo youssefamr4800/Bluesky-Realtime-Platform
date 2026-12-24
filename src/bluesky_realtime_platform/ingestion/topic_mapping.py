@@ -14,21 +14,16 @@ def get_kafka_topic(collection: str) -> str | None:
 
 
 def get_topic_for_event(event: dict[str, Any]) -> str:
-    """Extract an event's collection and return its Kafka topic."""
-    payload = event.get("payload", event)
+    """Extract the collection from a Jetstream v2 message and return its Kafka topic."""
+    payload = event.get("payload")
 
     if not isinstance(payload, dict):
-        raise ValueError("Event payload must be a JSON object.")
+        raise ValueError("Event is missing its payload object.")
 
-    commit = payload.get("commit")
-
-    if not isinstance(commit, dict):
-        raise ValueError("Event is missing its commit object.")
-
-    collection = commit.get("collection")
+    collection = payload.get("collection")
 
     if not isinstance(collection, str):
-        raise ValueError("Event commit is missing its collection.")
+        raise ValueError("Event payload is missing its collection.")
 
     topic = get_kafka_topic(collection)
 

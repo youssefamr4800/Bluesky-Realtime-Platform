@@ -35,6 +35,24 @@ class FakeProducer:
         return 0
 
 
+def create_test_event() -> dict[str, Any]:
+    """Create a representative Jetstream v2 commit event."""
+    return {
+        "$type": "message",
+        "payload": {
+            "$type": "network.bsky.jetstream.subscribeEvents#commit",
+            "did": "did:example:123",
+            "seq": 123456,
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "text": "Hello Bluesky!",
+            },
+        },
+    }
+
+
 @pytest.mark.asyncio
 async def test_publish_event_successfully() -> None:
     fake_producer = FakeProducer()
@@ -43,10 +61,7 @@ async def test_publish_event_successfully() -> None:
         producer=fake_producer,  # type: ignore[arg-type]
     )
 
-    event = {
-        "did": "did:example:123",
-        "commit": {"collection": "app.bsky.feed.post"},
-    }
+    event = create_test_event()
 
     await client.publish_event(event)
 
@@ -63,10 +78,7 @@ async def test_publish_event_raises_on_delivery_failure() -> None:
         producer=fake_producer,  # type: ignore[arg-type]
     )
 
-    event = {
-        "did": "did:example:123",
-        "commit": {"collection": "app.bsky.feed.post"},
-    }
+    event = create_test_event()
 
     with pytest.raises(RuntimeError, match="Kafka delivery failed"):
         await client.publish_event(event)

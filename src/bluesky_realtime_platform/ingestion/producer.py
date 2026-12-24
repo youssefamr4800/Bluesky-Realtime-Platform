@@ -50,11 +50,12 @@ class KafkaProducerClient:
         return token, expiry_ms / 1000
 
     async def publish_event(self, event: dict[str, Any]) -> None:
-        """Publish an event and wait for its delivery confirmation."""
+        """Publish a Jetstream v2 event and wait for delivery confirmation."""
         topic = get_topic_for_event(event)
 
-        key = event.get("did")
-        message_key = key.encode("utf-8") if isinstance(key, str) else None
+        payload = event["payload"]
+        did = payload.get("did")
+        message_key = did.encode("utf-8") if isinstance(did, str) else None
 
         message_value = json.dumps(
             event,
