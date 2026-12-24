@@ -8,6 +8,8 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "aws-msk-iam-sasl-signer-python>=1.0.2",
+    "confluent-kafka>=2.16.2",
     "pydantic-settings>=2.16.4",
     "websockets>=17.4",
 ]
@@ -55,3 +57,7 @@ indent-style = "space"
 python_version = "3.12"
 strict = true
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["aws_msk_iam_sasl_signer"]
+ignore_missing_imports = true
