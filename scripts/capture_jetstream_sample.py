@@ -8,8 +8,7 @@ from urllib.parse import urlencode
 from websockets.asyncio.client import connect
 
 JETSTREAM_URL = (
-    "wss://jetstream.us-east.bsky.network/"
-    "xrpc/network.bsky.jetstream.subscribeEvents"
+    "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents"
 )
 
 COLLECTIONS = [
@@ -24,9 +23,7 @@ OUTPUT_FILE = Path("events.jsonl")
 
 
 def build_url() -> str:
-    params = [
-        ("collections", collection) for collection in COLLECTIONS
-    ]
+    params = [("collections", collection) for collection in COLLECTIONS]
     params.append(("kinds", "commit"))
 
     return f"{JETSTREAM_URL}?{urlencode(params)}"
@@ -82,9 +79,7 @@ async def capture() -> None:
 
                 output.write(serialized + "\n")
 
-                event_sizes.append(
-                    len(serialized.encode("utf-8"))
-                )
+                event_sizes.append(len(serialized.encode("utf-8")))
                 event_count += 1
 
                 if event_count % 1000 == 0:
