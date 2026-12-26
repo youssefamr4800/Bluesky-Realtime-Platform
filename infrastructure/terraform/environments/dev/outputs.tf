@@ -70,3 +70,18 @@ output "ecr_repository_arn" {
   description = "ARN of the ingestion ECR repository"
   value       = aws_ecr_repository.ingestion.arn
 }
+
+output "msk_cluster_arn" {
+  description = "ARN of the Amazon MSK cluster"
+  value       = aws_msk_cluster.main.arn
+}
+
+output "msk_cluster_name" {
+  description = "Name of the Amazon MSK cluster"
+  value       = aws_msk_cluster.main.cluster_name
+}
+
+output "msk_bootstrap_brokers_sasl_iam" {
+  description = "MSK bootstrap brokers using IAM authentication"
+  value       = aws_msk_cluster.main.bootstrap_brokers_sasl_iam
+}

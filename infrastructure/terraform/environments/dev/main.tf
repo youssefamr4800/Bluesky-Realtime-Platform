@@ -261,3 +261,19 @@ resource "aws_ecr_lifecycle_policy" "ingestion" {
     ]
   })
 }
+
+resource "aws_vpc_security_group_ingress_rule" "kafka_internal" {
+  security_group_id            = aws_security_group.kafka.id
+  referenced_security_group_id = aws_security_group.kafka.id
+
+  ip_protocol = "-1"
+  description = "Allow internal broker communication"
+}
+
+resource "aws_vpc_security_group_egress_rule" "kafka_internal" {
+  security_group_id            = aws_security_group.kafka.id
+  referenced_security_group_id = aws_security_group.kafka.id
+
+  ip_protocol = "-1"
+  description = "Allow outbound internal broker communication"
+}
